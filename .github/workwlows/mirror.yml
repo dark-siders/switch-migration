@@ -1,0 +1,32 @@
+
+name: Mirror from external Git
+
+on:
+  schedule:
+    # Запуск каждые 30 минут (можно поменять на '0 * * * *' для раза в час)
+    - cron: '*/30 * * * *'
+  workflow_dispatch: # Позволяет запускать зеркалирование вручную
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror repository
+        env:
+          # Если исходный репозиторий публичный, токен не нужен
+          SOURCE_URL: https://altlinux.space/dark-siders/switch-migration.git
+          # Для приватного исходного репозитория раскомментируйте и добавьте секрет:
+          # SOURCE_URL: https://oauth2:${{ secrets.SOURCE_TOKEN }}@gitlab.com/user/repo.git
+          TARGET_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          git clone --bare "$SOURCE_URL" source_repo
+          cd source_repo
+
+          # Отправляем все ветки с удалением тех, которых больше нет в источнике
+          git push --force --prune "$TARGET_URL" "refs/heads/*:refs/heads/*"
+
+          # Отправляем все теги с удалением устаревших
+          git push --force --prune "$TARGET_URL" "refs/tags/*:refs/tags/*"
